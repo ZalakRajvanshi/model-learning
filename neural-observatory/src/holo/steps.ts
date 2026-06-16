@@ -12,32 +12,32 @@ export const STEPS: StepDef[] = [
   {
     key: 'prompt',
     title: 'Your words go in',
-    body: 'The model receives plain text — nothing else. It has no idea what the words mean yet.',
-    notice: 'This exact sentence is about to be transformed, step by step.',
+    body: 'The model receives plain text — it has no idea what the words mean yet.',
+    notice: '',
   },
   {
     key: 'tokens',
     title: 'Text breaks into tokens',
-    body: 'The sentence is chopped into pieces called tokens. Each piece maps to a number — its ID in a 50,000-word dictionary.',
-    notice: 'Look at the ID under each chip — that number is ALL the model sees. Not letters.',
+    body: 'The sentence is split into pieces, each with a number — its ID in the model’s dictionary.',
+    notice: '',
   },
   {
     key: 'vectors',
     title: 'Tokens become meaning',
-    body: 'Each token ID is looked up in a giant table and becomes a list of hundreds of numbers — a vector.',
-    notice: 'Words with similar meaning get similar numbers. "sky" and "blue" sit closer together than "sky" and "?".',
+    body: 'Each ID becomes a list of numbers. Words with similar meaning get similar numbers.',
+    notice: '',
   },
   {
     key: 'stack',
     title: 'Layers think',
-    body: 'The vectors rise through stacked layers. In each layer, every word looks at every other word and updates what it means in THIS sentence.',
-    notice: 'Watch the glowing dots — those are your words travelling up. By the top, "blue" knows it\'s about the sky, not feeling sad.',
+    body: 'The numbers rise through layers, where every word looks at every other to refine its meaning.',
+    notice: '',
   },
   {
     key: 'predict',
     title: 'It guesses the next word',
-    body: 'After the last layer, the model scores every word it knows. The highest probability wins and joins the answer.',
-    notice: 'The model never writes a sentence. It only ever picks ONE next word — then the whole loop runs again. That\'s the entire trick.',
+    body: 'The model scores every word and picks the best one. Then the whole loop repeats — word by word.',
+    notice: '',
   },
 ]
 

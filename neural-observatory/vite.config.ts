@@ -6,4 +6,7 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@huggingface/transformers', '@mediapipe/tasks-vision'],
   },
+  build: {
+    chunkSizeWarningLimit: 4000,
+  },
 })

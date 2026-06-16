@@ -75,10 +75,11 @@ const wrap: React.CSSProperties = {
 }
 
 const panel: React.CSSProperties = {
-  padding: 10,
-  borderRadius: 12,
-  background: 'rgba(8, 12, 22, 0.7)',
-  border: '1px solid rgba(79, 216, 255, 0.18)',
-  backdropFilter: 'blur(10px)',
-  WebkitBackdropFilter: 'blur(10px)',
+  padding: 11,
+  borderRadius: 14,
+  background: 'rgba(8, 12, 22, 0.62)',
+  border: '1px solid rgba(79, 216, 255, 0.16)',
+  boxShadow: '0 4px 24px rgba(0,0,0,0.35)',
+  backdropFilter: 'blur(14px)',
+  WebkitBackdropFilter: 'blur(14px)',
 }
