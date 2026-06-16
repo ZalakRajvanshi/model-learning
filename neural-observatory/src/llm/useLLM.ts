@@ -14,6 +14,9 @@ export type LLMState = {
   generatedTokens: TokenInfo[]
   steps: ProbStep[]
   fullText: string
+  /** real number of transformer layers in the loaded model */
+  layerCount?: number
+  vocabSize?: number
 }
 
 export function useLLM(autoLoadModel?: string) {
@@ -67,6 +70,8 @@ export function useLLM(autoLoadModel?: string) {
                         ? { phase: 'error', message: msg.message ?? 'Unknown error' }
                         : { phase: 'idle' },
             }
+          case 'model-info':
+            return { ...prev, layerCount: msg.layerCount, vocabSize: msg.vocabSize }
           case 'prompt-tokens':
             return {
               ...prev,

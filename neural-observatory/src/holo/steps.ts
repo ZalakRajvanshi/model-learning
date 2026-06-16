@@ -29,14 +29,14 @@ export const STEPS: StepDef[] = [
   },
   {
     key: 'stack',
-    title: 'Layers think',
-    body: 'The numbers rise through layers, where every word looks at every other to refine its meaning.',
+    title: 'Many layers think',
+    body: 'The numbers climb through dozens of layers. In each one, every word looks at every other to refine its meaning.',
     notice: '',
   },
   {
     key: 'predict',
-    title: 'It guesses the next word',
-    body: 'The model scores every word and picks the best one. Then the whole loop repeats — word by word.',
+    title: 'One word out — then repeat',
+    body: 'The model scores every word and picks one. It adds that word to the sentence and runs the entire network again — building the answer one word at a time.',
     notice: '',
   },
 ]

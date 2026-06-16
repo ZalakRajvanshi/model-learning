@@ -31,6 +31,7 @@ export type WorkerInbound =
 
 export type WorkerOutbound =
   | { type: 'status'; phase: 'idle' | 'loading' | 'ready' | 'generating' | 'error'; message?: string; progress?: number }
+  | { type: 'model-info'; modelId: string; layerCount?: number; vocabSize?: number }
   | { type: 'prompt-tokens'; tokens: TokenInfo[] }
   | { type: 'step'; probStep: ProbStep; token: TokenInfo }
   | { type: 'done'; fullText: string }

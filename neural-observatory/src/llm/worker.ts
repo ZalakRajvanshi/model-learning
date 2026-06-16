@@ -135,6 +135,14 @@ async function load(modelId: string) {
       },
     })
     loaded = { modelId, tokenizer, model }
+
+    // Report the model's real depth + vocab size so the visualization is honest.
+    const cfg: any = model?.config ?? {}
+    const layerCount =
+      cfg.num_hidden_layers ?? cfg.n_layer ?? cfg.num_layers ?? cfg.n_layers ?? undefined
+    const vocabSize = cfg.vocab_size ?? undefined
+    post({ type: 'model-info', modelId, layerCount, vocabSize })
+
     post({ type: 'status', phase: 'ready', message: `Ready (${device})` })
   } catch (e: any) {
     post({ type: 'error', message: `Model load failed: ${e?.message ?? e}` })

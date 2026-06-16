@@ -183,22 +183,81 @@ function VectorColumn({ text, index, total }: { text: string; index: number; tot
 /* STEP 4 — LAYER STACK                                                */
 /* ------------------------------------------------------------------ */
 
-const SLABS = 6
+const STACK_HEIGHT = 3.2 // world units, bottom to top
+const STACK_BOTTOM = -1.5
 
-export function StepStack({ tokens, generating }: { tokens: DisplayToken[]; generating: boolean }) {
+export function StepStack({
+  tokens,
+  layerCount,
+  generating,
+}: {
+  tokens: DisplayToken[]
+  layerCount: number
+  generating: boolean
+}) {
+  // Render every real layer as a thin slab (cheap). Cap geometry at 48 for
+  // very deep models, but always LABEL the true count so it stays honest.
+  const drawn = Math.min(layerCount, 48)
   return (
     <group>
-      {Array.from({ length: SLABS }).map((_, i) => (
-        <Slab key={i} index={i} />
+      {Array.from({ length: drawn }).map((_, i) => (
+        <ThinSlab key={i} index={i} drawn={drawn} />
       ))}
       <RisingPulse generating={generating} />
       <RisingTokens tokens={tokens} generating={generating} />
-      <Billboard position={[0, -1.9, 0]}>
-        <Text fontSize={0.18} color={DIM} anchorX="center" anchorY="middle">
-          your words rise through the layers — each one updating what it means
+      <LayerCounter layerCount={layerCount} generating={generating} />
+      {/* honest depth label */}
+      <Billboard position={[0, STACK_BOTTOM + STACK_HEIGHT + 0.45, 0]}>
+        <Text fontSize={0.26} color="#cfe6ff" anchorX="center" anchorY="middle" outlineWidth={0.012} outlineColor="#05060a">
+          {layerCount} layers, stacked
+        </Text>
+      </Billboard>
+      <Billboard position={[0, STACK_BOTTOM - 0.4, 0]}>
+        <Text fontSize={0.17} color={DIM} anchorX="center" anchorY="middle" maxWidth={5}>
+          your words pass through every single one, top to bottom
         </Text>
       </Billboard>
     </group>
+  )
+}
+
+/** A thin layer plate; position derived from fraction up the stack. */
+function ThinSlab({ index, drawn }: { index: number; drawn: number }) {
+  const frac = drawn > 1 ? index / (drawn - 1) : 0
+  const y = STACK_BOTTOM + frac * STACK_HEIGHT
+  const thickness = Math.max(0.015, (STACK_HEIGHT / drawn) * 0.45)
+  const color = new THREE.Color().lerpColors(new THREE.Color(CYAN), new THREE.Color('#9d7cff'), frac)
+  return (
+    <mesh position={[0, y, 0]}>
+      <boxGeometry args={[3.2, thickness, 2.0]} />
+      <meshPhysicalMaterial
+        color="#0a1c30"
+        emissive={color}
+        emissiveIntensity={0.5}
+        transparent
+        opacity={0.42}
+        roughness={0.3}
+      />
+    </mesh>
+  )
+}
+
+/** Live "Layer N / total" readout that tracks the rising pulse. */
+function LayerCounter({ layerCount, generating }: { layerCount: number; generating: boolean }) {
+  const ref = useRef<any>(null)
+  useFrame((s) => {
+    if (!ref.current) return
+    const speed = generating ? 1.4 : 0.5
+    const t = (s.clock.elapsedTime * speed) % 1
+    const layer = Math.max(1, Math.min(layerCount, Math.ceil(t * layerCount)))
+    ref.current.text = `Layer ${layer} / ${layerCount}`
+  })
+  return (
+    <Billboard position={[2.5, STACK_BOTTOM + STACK_HEIGHT * 0.5, 0]}>
+      <Text ref={ref} fontSize={0.2} color={GOLD} anchorX="left" anchorY="middle" outlineWidth={0.01} outlineColor="#05060a">
+        Layer 1 / {layerCount}
+      </Text>
+    </Billboard>
   )
 }
 
@@ -233,7 +292,7 @@ function RisingToken({
     if (!ref.current) return
     const speed = generating ? 0.5 : 0.18
     const phase = (s.clock.elapsedTime * speed + index * 0.13) % 1
-    ref.current.position.y = -1.35 + phase * 3.1
+    ref.current.position.y = STACK_BOTTOM + phase * STACK_HEIGHT
     // brighten as it rises: "meaning accumulates"
     const mesh = ref.current.children[0] as THREE.Mesh | undefined
     if (mesh) {
@@ -257,47 +316,19 @@ function RisingToken({
   )
 }
 
-function Slab({ index }: { index: number }) {
-  const y = -1.2 + index * 0.55
-  return (
-    <group position={[0, y, 0]}>
-      <RoundedBox args={[3.6, 0.16, 2.3]} radius={0.05}>
-        <meshPhysicalMaterial
-          color="#0a1c30"
-          emissive="#10395e"
-          emissiveIntensity={0.6}
-          transparent
-          opacity={0.5}
-          roughness={0.3}
-        />
-      </RoundedBox>
-      {/* edge glow */}
-      <mesh>
-        <boxGeometry args={[3.64, 0.18, 2.34]} />
-        <meshBasicMaterial color={CYAN} wireframe transparent opacity={0.25} />
-      </mesh>
-      <Billboard position={[2.25, 0, 0]}>
-        <Text fontSize={0.16} color={DIM} anchorX="left" anchorY="middle">
-          layer {index + 1}
-        </Text>
-      </Billboard>
-    </group>
-  )
-}
-
 function RisingPulse({ generating }: { generating: boolean }) {
   const ref = useRef<THREE.Mesh>(null)
   useFrame((s) => {
     if (!ref.current) return
     const speed = generating ? 1.4 : 0.5
     const t = (s.clock.elapsedTime * speed) % 1
-    ref.current.position.y = -1.4 + t * 3.2
+    ref.current.position.y = STACK_BOTTOM + t * STACK_HEIGHT
     const m = ref.current.material as THREE.MeshBasicMaterial
     m.opacity = 0.5 * Math.sin(t * Math.PI)
   })
   return (
     <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[3.6, 2.3]} />
+      <planeGeometry args={[3.2, 2.0]} />
       <meshBasicMaterial color={CYAN} transparent opacity={0.3} side={THREE.DoubleSide} />
     </mesh>
   )
@@ -318,34 +349,65 @@ export function StepPredict({
 }) {
   const top = candidates.slice(0, 5)
   const n = top.length
+  const wordCount = response ? response.trim().split(/\s+/).filter(Boolean).length : 0
   return (
     <group>
+      {/* the big loop ring encircling everything — THE key idea */}
+      <LoopRing />
+
       {top.map((c, i) => (
         <CandidateOrb key={`${c.text}-${i}`} candidate={c} index={i} total={n} isWinner={i === 0} />
       ))}
+
       {/* loop-back hint above the orbs */}
-      <Billboard position={[0, 1.6, 0]}>
-        <Text fontSize={0.17} color={DIM} anchorX="center" anchorY="middle">
-          ↻ winner joins the answer → whole loop repeats for the next word
+      <Billboard position={[0, 1.55, 0]}>
+        <Text fontSize={0.18} color={GOLD} anchorX="center" anchorY="middle" outlineWidth={0.01} outlineColor="#05060a">
+          ↻ pick 1 word, add it, run the whole thing again
         </Text>
       </Billboard>
-      {/* response plate below */}
-      <Billboard position={[0, -1.8, 0]}>
-        <RoundedBox args={[6.4, 1.1, 0.06]} radius={0.1}>
+
+      {/* response plate below — the answer growing word by word */}
+      <Billboard position={[0, -1.85, 0]}>
+        <RoundedBox args={[6.6, 1.15, 0.06]} radius={0.1}>
           <meshPhysicalMaterial color="#1a1206" emissive="#3a2410" emissiveIntensity={0.7} transparent opacity={0.85} />
         </RoundedBox>
         <Text
-          position={[0, 0, 0.05]}
+          position={[0, 0.18, 0.05]}
           fontSize={0.19}
           color="#ffe8c8"
           anchorX="center"
           anchorY="middle"
-          maxWidth={5.9}
+          maxWidth={6.1}
           textAlign="center"
         >
-          {response ? truncateTail(response, 160) : generating ? '…' : 'the answer builds here, one word at a time'}
+          {response ? truncateTail(response, 150) : generating ? '…' : 'the answer builds here, one word at a time'}
+        </Text>
+        <Text position={[0, -0.4, 0.05]} fontSize={0.12} color={DIM} anchorX="center" anchorY="middle">
+          {wordCount > 0 ? `${wordCount} words so far — each one a full trip through the network` : 'the answer so far'}
         </Text>
       </Billboard>
+    </group>
+  )
+}
+
+/** A large rotating ring with an arrowhead — visualizes the generation loop. */
+function LoopRing() {
+  const ref = useRef<THREE.Group>(null)
+  useFrame((_, dt) => {
+    if (ref.current) ref.current.rotation.z -= dt * 0.5
+  })
+  const R = 2.7
+  return (
+    <group ref={ref} position={[0, 0.1, -0.4]}>
+      <mesh>
+        <torusGeometry args={[R, 0.018, 8, 96]} />
+        <meshBasicMaterial color={GOLD} transparent opacity={0.4} />
+      </mesh>
+      {/* arrowhead at the top of the ring */}
+      <mesh position={[0, R, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <coneGeometry args={[0.12, 0.32, 12]} />
+        <meshBasicMaterial color={GOLD} transparent opacity={0.7} />
+      </mesh>
     </group>
   )
 }

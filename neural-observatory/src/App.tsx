@@ -83,6 +83,8 @@ export default function App() {
         ? ''
         : EXAMPLE.response,
     generating: state.status.phase === 'generating',
+    // Use the model's real depth once known; 32 is SmolLM2-360M's actual layer count.
+    layerCount: state.layerCount ?? 32,
   }
 
   return (

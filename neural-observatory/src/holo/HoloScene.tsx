@@ -13,6 +13,8 @@ export type HoloData = {
   candidates: Candidate[]
   response: string
   generating: boolean
+  /** real layer count of the model (falls back to a typical small-model value) */
+  layerCount: number
 }
 
 type Props = {
@@ -48,7 +50,9 @@ export function HoloScene({ stepKey, data, handRef, handsEnabled }: Props) {
           {stepKey === 'prompt' && <StepPrompt prompt={data.prompt} />}
           {stepKey === 'tokens' && <StepTokens tokens={data.tokens} />}
           {stepKey === 'vectors' && <StepVectors tokens={data.tokens} />}
-          {stepKey === 'stack' && <StepStack tokens={data.tokens} generating={data.generating} />}
+          {stepKey === 'stack' && (
+            <StepStack tokens={data.tokens} layerCount={data.layerCount} generating={data.generating} />
+          )}
           {stepKey === 'predict' && (
             <StepPredict candidates={data.candidates} response={data.response} generating={data.generating} />
           )}
