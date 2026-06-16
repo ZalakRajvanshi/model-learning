@@ -1,51 +1,48 @@
 import { useCallback, useEffect, useState } from 'react'
 import { HoloScene, type HoloData } from './holo/HoloScene'
-import { Hud } from './holo/Hud'
-import { STEPS, EXAMPLE } from './holo/steps'
+import { TopBar } from './holo/TopBar'
+import { LessonPanel } from './holo/LessonPanel'
+import { LESSONS, EXAMPLE } from './holo/lessons'
 import { useLLM } from './llm/useLLM'
 import { useHandTracking } from './hands/useHandTracking'
 import { HandHud } from './hands/HandHud'
 
-const AUTOPLAY_MS = 8000
+const AUTOPLAY_MS = 11000
 
 export default function App() {
   const { state, generate, cancel } = useLLM()
   const [stepIndex, setStepIndex] = useState(0)
-  const [playing, setPlaying] = useState(true)
+  const [playing, setPlaying] = useState(false)
   const [handsEnabled, setHandsEnabled] = useState(false)
   const [lastPrompt, setLastPrompt] = useState('')
 
+  const clamp = (i: number) => ((i % LESSONS.length) + LESSONS.length) % LESSONS.length
   const goTo = useCallback((i: number) => {
     setPlaying(false)
-    setStepIndex(((i % STEPS.length) + STEPS.length) % STEPS.length)
+    setStepIndex(clamp(i))
   }, [])
   const next = useCallback(() => goTo(stepIndex + 1), [goTo, stepIndex])
   const prev = useCallback(() => goTo(stepIndex - 1), [goTo, stepIndex])
 
-  // Hand tracking: swipe changes step, quick pinch-tap = next
-  const onSwipe = useCallback(
-    (dir: 1 | -1) => {
-      setPlaying(false)
-      setStepIndex((i) => (((i + dir) % STEPS.length) + STEPS.length) % STEPS.length)
-    },
-    [],
-  )
+  // Hand tracking: swipe / pinch-tap advance steps
+  const onSwipe = useCallback((dir: 1 | -1) => {
+    setPlaying(false)
+    setStepIndex((i) => clamp(i + dir))
+  }, [])
   const onPinchTap = useCallback(() => {
     setPlaying(false)
-    setStepIndex((i) => (i + 1) % STEPS.length)
+    setStepIndex((i) => clamp(i + 1))
   }, [])
   const hands = useHandTracking(handsEnabled, onSwipe, onPinchTap)
 
-  // Auto-play: advance steps on a timer
+  // Auto-play
   useEffect(() => {
     if (!playing) return
-    const t = setInterval(() => {
-      setStepIndex((i) => (i + 1) % STEPS.length)
-    }, AUTOPLAY_MS)
+    const t = setInterval(() => setStepIndex((i) => clamp(i + 1)), AUTOPLAY_MS)
     return () => clearInterval(t)
   }, [playing])
 
-  // Keyboard fallback
+  // Keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return
@@ -65,49 +62,48 @@ export default function App() {
       setLastPrompt(prompt)
       generate(prompt)
       setPlaying(false)
-      setStepIndex(4) // jump to prediction step to watch it work
+      setStepIndex(LESSONS.length - 1) // jump to the loop step to watch it build
     },
     [generate],
   )
 
-  // Assemble data for the hologram: live when available, example otherwise.
   const isLive = state.promptTokens.length > 0
   const latestStep = state.steps[state.steps.length - 1]
+  const liveResponse = state.generatedTokens.map((t) => t.text).join('')
   const data: HoloData = {
     prompt: isLive ? lastPrompt || EXAMPLE.prompt : EXAMPLE.prompt,
     tokens: isLive ? state.promptTokens.map((t) => ({ text: t.text, id: t.id })) : EXAMPLE.tokens,
     candidates: latestStep ? latestStep.candidates.slice(0, 5) : EXAMPLE.candidates,
-    response: state.generatedTokens.length
-      ? state.generatedTokens.map((t) => t.text).join('')
-      : isLive
-        ? ''
-        : EXAMPLE.response,
+    response: state.generatedTokens.length ? liveResponse : isLive ? '' : EXAMPLE.response,
     generating: state.status.phase === 'generating',
-    // Use the model's real depth once known; 32 is SmolLM2-360M's actual layer count.
     layerCount: state.layerCount ?? 32,
   }
 
   return (
     <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
       <HoloScene
-        stepKey={STEPS[stepIndex].key}
+        stepKey={LESSONS[stepIndex].key}
         data={data}
         handRef={hands.stateRef}
         handsEnabled={handsEnabled}
       />
-      <Hud
+      <TopBar
         state={state}
-        stepIndex={stepIndex}
         isLive={isLive}
         playing={playing}
         handsEnabled={handsEnabled}
-        onStep={goTo}
-        onPrev={prev}
-        onNext={next}
         onTogglePlay={() => setPlaying((p) => !p)}
         onToggleHands={() => setHandsEnabled((h) => !h)}
         onGenerate={handleGenerate}
         onCancel={cancel}
+      />
+      <LessonPanel
+        index={stepIndex}
+        onStep={goTo}
+        onPrev={prev}
+        onNext={next}
+        liveResponse={data.response}
+        isLive={isLive}
       />
       <HandHud
         enabled={handsEnabled}

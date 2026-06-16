@@ -3,8 +3,17 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { Stars, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
 import { CameraRig } from './CameraRig'
-import { StepPrompt, StepTokens, StepVectors, StepStack, StepPredict, CYAN } from './StepContents'
-import type { StepKey, Candidate, DisplayToken } from './steps'
+import {
+  MechOverview,
+  MechTokenize,
+  MechEmbed,
+  MechAttention,
+  MechLayers,
+  MechPredict,
+  MechLoop,
+  CYAN,
+} from './Mechanisms'
+import type { LessonKey, Candidate, DisplayToken } from './lessons'
 import type { HandState } from '../hands/useHandTracking'
 
 export type HoloData = {
@@ -18,11 +27,14 @@ export type HoloData = {
 }
 
 type Props = {
-  stepKey: StepKey
+  stepKey: LessonKey
   data: HoloData
   handRef: RefObject<HandState>
   handsEnabled: boolean
 }
+
+/** Content sits to the right of center so the left lesson panel never covers it. */
+const SCENE_OFFSET_X = 2.4
 
 export function HoloScene({ stepKey, data, handRef, handsEnabled }: Props) {
   return (
@@ -32,31 +44,31 @@ export function HoloScene({ stepKey, data, handRef, handsEnabled }: Props) {
       style={{
         position: 'absolute',
         inset: 0,
-        background: 'radial-gradient(ellipse at 50% 62%, #07142a 0%, #040a16 55%, #01030a 100%)',
+        background: 'radial-gradient(ellipse at 62% 60%, #07142a 0%, #040a16 55%, #01030a 100%)',
         touchAction: 'none',
       }}
     >
-      <PerspectiveCamera makeDefault position={[0, 2.5, 7.5]} fov={50} />
+      <PerspectiveCamera makeDefault position={[0, 2.5, 7.8]} fov={50} />
       <CameraRig handRef={handRef} handsEnabled={handsEnabled} />
 
-      <ambientLight intensity={0.45} />
-      <pointLight position={[0, 5, 2]} intensity={1.1} color={CYAN} distance={20} />
-      <pointLight position={[4, 1, 4]} intensity={0.5} color="#ffc46b" distance={14} />
+      <ambientLight intensity={0.5} />
+      <pointLight position={[2, 5, 3]} intensity={1.1} color={CYAN} distance={22} />
+      <pointLight position={[5, 1, 4]} intensity={0.5} color="#ffc46b" distance={14} />
 
       <Suspense fallback={null}>
-        <Stars radius={90} depth={40} count={700} factor={2} saturation={0} fade speed={0.2} />
-        <ProjectorBase />
-        <StepStage key={stepKey}>
-          {stepKey === 'prompt' && <StepPrompt prompt={data.prompt} />}
-          {stepKey === 'tokens' && <StepTokens tokens={data.tokens} />}
-          {stepKey === 'vectors' && <StepVectors tokens={data.tokens} />}
-          {stepKey === 'stack' && (
-            <StepStack tokens={data.tokens} layerCount={data.layerCount} generating={data.generating} />
-          )}
-          {stepKey === 'predict' && (
-            <StepPredict candidates={data.candidates} response={data.response} generating={data.generating} />
-          )}
-        </StepStage>
+        <Stars radius={90} depth={40} count={600} factor={2} saturation={0} fade speed={0.2} />
+        <group position={[SCENE_OFFSET_X, 0, 0]}>
+          <ProjectorBase />
+          <StepStage key={stepKey}>
+            {stepKey === 'overview' && <MechOverview />}
+            {stepKey === 'tokenize' && <MechTokenize tokens={data.tokens} />}
+            {stepKey === 'embed' && <MechEmbed />}
+            {stepKey === 'attention' && <MechAttention />}
+            {stepKey === 'layers' && <MechLayers layerCount={data.layerCount} generating={data.generating} />}
+            {stepKey === 'predict' && <MechPredict candidates={data.candidates} />}
+            {stepKey === 'loop' && <MechLoop response={data.response} generating={data.generating} />}
+          </StepStage>
+        </group>
       </Suspense>
     </Canvas>
   )

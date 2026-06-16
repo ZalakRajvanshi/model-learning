@@ -8,7 +8,8 @@ type Props = {
   handsEnabled: boolean
 }
 
-const LOOK_AT = new THREE.Vector3(0, 0.3, 0)
+// Matches SCENE_OFFSET_X in HoloScene so the camera frames the offset content.
+const LOOK_AT = new THREE.Vector3(2.4, 0.3, 0)
 
 /**
  * One camera rig for everything. Spherical orbit around the hologram center.
